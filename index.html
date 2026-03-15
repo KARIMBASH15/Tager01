@@ -1,0 +1,3379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التاجر - مول مطروح</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Cairo', 'sans-serif'],
+            },
+            colors: {
+              primary: '#4338ca',
+              primaryDark: '#312e81',
+              secondary: '#f97316',
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+      import { getDatabase, ref, onValue, push, set, update, remove, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDSK8Ak9BdEjjU9lPyejgmm23n_bAoi9Gc",
+        authDomain: "mulmatroh-266ec.firebaseapp.com",
+        projectId: "mulmatroh-266ec",
+        storageBucket: "mulmatroh-266ec.firebasestorage.app",
+        messagingSenderId: "848575988378",
+        appId: "1:848575988378:web:3a567273be11fd8e941523",
+        measurementId: "G-Z0VX3D9Z98"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const database = getDatabase(app);
+
+      window.firebaseApp = app;
+      window.firebaseDB = database;
+      window.firebaseUtils = { ref, onValue, push, set, update, remove, query, orderByChild, equalTo };
+    </script>
+
+    <!-- React Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .status-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #4338ca 0%, #7c3aed 50%, #f97316 100%);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stock-warning {
+            animation: pulse 2s infinite;
+        }
+        
+        .low-stock-alert {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Mobile Sidebar Styles */
+        .mobile-sidebar {
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .mobile-sidebar.open {
+            transform: translateX(0);
+        }
+        
+        .mobile-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .mobile-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .mobile-content {
+                padding: 1rem;
+            }
+            
+            .mobile-header {
+                padding: 1rem;
+                background: white;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        
+        // Firebase utilities
+        const { ref, onValue, push, set, update, remove, query, orderByChild, equalTo } = window.firebaseUtils;
+        const database = window.firebaseDB;
+
+        // Icon System
+        const LucideIcons = window.lucide ? window.lucide.icons : {};
+        const IconProxy = new Proxy({}, {
+          get: (target, prop) => {
+            const iconName = String(prop);
+            if (!LucideIcons[iconName]) return () => null;
+            return ({ color = "currentColor", size = 24, strokeWidth = 2, className, ...props }) => {
+               const iconDef = LucideIcons[iconName];
+               return React.createElement('svg', {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: size,
+                  height: size,
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: color,
+                  strokeWidth: strokeWidth,
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round",
+                  className: className,
+                  ...props
+               }, ...iconDef.map(([tag, attrs], i) => React.createElement(tag, { ...attrs, key: i })));
+            }
+          }
+        });
+
+        const { 
+          LayoutDashboard, Package, Zap, Star, MessageCircle, 
+          Settings, LogOut, Plus, Edit, Trash2, Eye, Check, X, 
+          Users, ShoppingBag, TrendingUp, Bell, Search, Filter,
+          Upload, Save, AlertCircle, CheckCircle, Clock, User,
+          Phone, MapPin, Globe, Image, Palette, List, Grid,
+          Calendar, DollarSign, Truck, Mail, Lock, Store, Send,
+          FileText, BarChart3, Target, Percent, Timer, Heart,
+          ShoppingCart, Layers, Tag, Copy, ExternalLink, Minus,
+          Share2, Download, QrCode, Home, Smartphone, AlertTriangle,
+          PackageX, Boxes, Archive, Package2, Menu, HelpCircle
+        } = IconProxy;
+
+        // Firebase Data Hook
+        const useFirebaseData = (path) => {
+          const [data, setData] = useState(null);
+          const [loading, setLoading] = useState(true);
+
+          useEffect(() => {
+            const dataRef = ref(database, path);
+            const unsubscribe = onValue(dataRef, (snapshot) => {
+              const val = snapshot.val();
+              setData(val || {});
+              setLoading(false);
+            });
+
+            return () => unsubscribe();
+          }, [path]);
+
+          return { data, loading };
+        };
+
+        // Auth Hook for Merchants
+        const useMerchantAuth = () => {
+          const [merchant, setMerchant] = useState(null);
+          const [loading, setLoading] = useState(true);
+
+          useEffect(() => {
+            const savedMerchant = localStorage.getItem('merchant');
+            if (savedMerchant) {
+              setMerchant(JSON.parse(savedMerchant));
+            }
+            setLoading(false);
+          }, []);
+
+          const login = async (username, password, rememberMe = false) => {
+            try {
+              const storesRef = ref(database, 'stores');
+              const snapshot = await new Promise((resolve) => {
+                onValue(storesRef, resolve, { onlyOnce: true });
+              });
+              
+              const stores = snapshot.val() || {};
+              const store = Object.entries(stores).find(([id, data]) => 
+                data.username === username && data.password === password
+              );
+
+              if (store) {
+                const [storeId, storeData] = store;
+                const merchantData = { id: storeId, ...storeData };
+                
+                setMerchant(merchantData);
+                if (rememberMe) {
+                  localStorage.setItem('merchant', JSON.stringify(merchantData));
+                }
+                return { success: true };
+              } else {
+                return { success: false, error: 'بيانات الدخول غير صحيحة' };
+              }
+            } catch (error) {
+              return { success: false, error: 'حدث خطأ أثناء تسجيل الدخول' };
+            }
+          };
+
+          const logout = () => {
+            setMerchant(null);
+            localStorage.removeItem('merchant');
+          };
+
+          return { merchant, loading, login, logout };
+        };
+
+        // Login Component
+        const MerchantLoginForm = ({ onLogin }) => {
+          const [credentials, setCredentials] = useState({ username: '', password: '' });
+          const [rememberMe, setRememberMe] = useState(false);
+          const [loading, setLoading] = useState(false);
+          const [error, setError] = useState('');
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+            setError('');
+
+            const result = await onLogin(credentials.username, credentials.password, rememberMe);
+            if (!result.success) {
+              setError(result.error);
+            }
+            setLoading(false);
+          };
+
+          return (
+            <div className="min-h-screen flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 w-full max-w-md">
+                <div className="text-center mb-8">
+                  <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Store size={40} className="text-white" />
+                  </div>
+                  <h1 className="text-2xl font-black text-gray-900 mb-2">لوحة التاجر</h1>
+                  <p className="text-gray-500">قم بتسجيل الدخول لإدارة متجرك</p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">اسم المستخدم</label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                      value={credentials.username}
+                      onChange={(e) => setCredentials({...credentials, username: e.target.value})}
+                      placeholder="اسم المستخدم"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">كلمة المرور</label>
+                    <input
+                      type="password"
+                      required
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                      value={credentials.password}
+                      onChange={(e) => setCredentials({...credentials, password: e.target.value})}
+                      placeholder="••••••••"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="remember"
+                      className="w-5 h-5 text-primary border-gray-300 rounded focus:ring-primary"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    <label htmlFor="remember" className="text-sm font-medium text-gray-700">
+                      تذكرني
+                    </label>
+                  </div>
+
+                  {error && (
+                    <div className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2 text-red-700">
+                      <AlertCircle size={18} />
+                      <span className="text-sm font-medium">{error}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-primary hover:bg-primaryDark text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Stock Alert Component
+        const StockAlertBadge = ({ count }) => {
+          if (count === 0) return null;
+          
+          return (
+            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center animate-bounce">
+              {count}
+            </span>
+          );
+        };
+
+        // Mobile Header Component
+        const MobileHeader = ({ onMenuClick, activeTab, merchant }) => {
+          const getTabTitle = (tab) => {
+            const titles = {
+              'dashboard': 'لوحة التحكم',
+              'products': 'إدارة المنتجات',
+              'flash-sales': 'طلبات فلاش سيل',
+              'featured': 'طلبات المميز',
+              'share': 'مشاركة المتجر',
+              'chat': 'المحادثات',
+              'support': 'الدعم الفني',
+              'settings': 'الإعدادات'
+            };
+            return titles[tab] || merchant?.name || 'مول مطروح';
+          };
+
+          return (
+            <div className="mobile-header md:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between">
+              <button
+                onClick={onMenuClick}
+                className="p-3 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <Menu size={24} className="text-gray-700" />
+              </button>
+              <h1 className="text-lg font-black text-gray-900">{getTabTitle(activeTab)}</h1>
+              <div className="w-12"></div>
+            </div>
+          );
+        };
+
+        // Mobile Sidebar Component
+        const MobileSidebar = ({ activeTab, onTabChange, onLogout, merchant, lowStockCount, isOpen, onClose }) => {
+          const menuItems = [
+            { id: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
+            { 
+              id: 'products', 
+              label: 'إدارة المنتجات', 
+              icon: Package,
+              alert: lowStockCount 
+            },
+            { id: 'flash-sales', label: 'طلبات فلاش سيل', icon: Zap },
+            { id: 'featured', label: 'طلبات المميز', icon: Star },
+            { id: 'share', label: 'مشاركة المتجر', icon: Share2 },
+            { id: 'chat', label: 'المحادثات', icon: MessageCircle },
+            { id: 'support', label: 'الدعم الفني', icon: HelpCircle },
+            { id: 'settings', label: 'الإعدادات', icon: Settings },
+          ];
+
+          const handleItemClick = (itemId) => {
+            onTabChange(itemId);
+            onClose();
+          };
+
+          return (
+            <>
+              {/* Overlay */}
+              <div 
+                className={`mobile-overlay fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden ${isOpen ? 'open' : ''}`}
+                onClick={onClose}
+              ></div>
+
+              {/* Sidebar */}
+              <div className={`mobile-sidebar fixed top-0 right-0 h-full w-80 max-w-[85vw] sidebar-gradient z-50 md:hidden ${isOpen ? 'open' : ''}`}>
+                <div className="p-6 text-white">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center">
+                        <Store size={24} className="text-primary" />
+                      </div>
+                      <div>
+                        <h1 className="text-lg font-black">مول مطروح</h1>
+                        <p className="text-xs text-gray-300">لوحة التاجر</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={onClose}
+                      className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                  
+                  <div className="bg-white/10 rounded-xl p-4 mb-6">
+                    <div className="flex items-center gap-3">
+                      <img 
+                        src={merchant?.image || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=50'} 
+                        alt={merchant?.name}
+                        className="w-12 h-12 rounded-full object-cover"
+                      />
+                      <div>
+                        <p className="font-bold text-sm">{merchant?.name}</p>
+                        <p className="text-xs text-gray-300">{merchant?.location}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <nav className="space-y-2 mb-6">
+                    {menuItems.map(item => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleItemClick(item.id)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all relative ${
+                            isActive 
+                              ? 'bg-white text-primary shadow-lg' 
+                              : 'text-gray-300 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <Icon size={20} />
+                          <span className="font-bold text-sm">{item.label}</span>
+                          {item.alert && <StockAlertBadge count={item.alert} />}
+                        </button>
+                      );
+                    })}
+                  </nav>
+
+                  <button
+                    onClick={onLogout}
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-300 hover:bg-red-500/10 hover:text-red-200 transition-all"
+                  >
+                    <LogOut size={20} />
+                    <span className="font-bold text-sm">تسجيل الخروج</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          );
+        };
+
+        // Desktop Sidebar Component
+        const DesktopSidebar = ({ activeTab, onTabChange, onLogout, merchant, lowStockCount }) => {
+          const menuItems = [
+            { id: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
+            { 
+              id: 'products', 
+              label: 'إدارة المنتجات', 
+              icon: Package,
+              alert: lowStockCount 
+            },
+            { id: 'flash-sales', label: 'طلبات فلاش سيل', icon: Zap },
+            { id: 'featured', label: 'طلبات المميز', icon: Star },
+            { id: 'share', label: 'مشاركة المتجر', icon: Share2 },
+            { id: 'chat', label: 'المحادثات', icon: MessageCircle },
+            { id: 'support', label: 'الدعم الفني', icon: HelpCircle },
+            { id: 'settings', label: 'الإعدادات', icon: Settings },
+          ];
+
+          return (
+            <div className="hidden md:block sidebar-gradient w-64 min-h-screen p-6 text-white">
+              <div className="mb-8">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center">
+                    <Store size={24} className="text-primary" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-black">مول مطروح</h1>
+                    <p className="text-xs text-gray-300">لوحة التاجر</p>
+                  </div>
+                </div>
+                
+                <div className="bg-white/10 rounded-xl p-4">
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={merchant?.image || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=50'} 
+                      alt={merchant?.name}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                    <div>
+                      <p className="font-bold text-sm">{merchant?.name}</p>
+                      <p className="text-xs text-gray-300">{merchant?.location}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <nav className="space-y-2">
+                {menuItems.map(item => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onTabChange(item.id)}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all relative ${
+                        isActive 
+                          ? 'bg-white text-primary shadow-lg' 
+                          : 'text-gray-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <Icon size={20} />
+                      <span className="font-bold text-sm">{item.label}</span>
+                      {item.alert && <StockAlertBadge count={item.alert} />}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="mt-auto pt-8">
+                <button
+                  onClick={onLogout}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-300 hover:bg-red-500/10 hover:text-red-200 transition-all"
+                >
+                  <LogOut size={20} />
+                  <span className="font-bold text-sm">تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        // Dashboard Component
+        const MerchantDashboard = ({ merchant, lowStockProducts }) => {
+          const { data: products } = useFirebaseData('products');
+          const { data: flashSaleRequests } = useFirebaseData('flashSaleRequests');
+          const { data: featuredRequests } = useFirebaseData('featuredRequests');
+
+          const merchantProducts = useMemo(() => {
+            if (!products) return [];
+            return Object.entries(products)
+              .filter(([id, product]) => product.storeId === merchant.id)
+              .map(([id, product]) => ({ id, ...product }));
+          }, [products, merchant.id]);
+
+          const merchantFlashRequests = useMemo(() => {
+            if (!flashSaleRequests) return [];
+            return Object.entries(flashSaleRequests)
+              .filter(([id, request]) => request.storeId === merchant.id)
+              .map(([id, request]) => ({ id, ...request }));
+          }, [flashSaleRequests, merchant.id]);
+
+          const merchantFeaturedRequests = useMemo(() => {
+            if (!featuredRequests) return [];
+            return Object.entries(featuredRequests)
+              .filter(([id, request]) => request.storeId === merchant.id)
+              .map(([id, request]) => ({ id, ...request }));
+          }, [featuredRequests, merchant.id]);
+
+          const stats = {
+            products: merchantProducts.length,
+            featuredProducts: merchantProducts.filter(p => p.isFeatured).length,
+            flashSaleProducts: merchantProducts.filter(p => p.flashSaleEndTime).length,
+            lowStockProducts: lowStockProducts.length,
+            pendingRequests: merchantFlashRequests.filter(r => r.status === 'pending').length + 
+                           merchantFeaturedRequests.filter(r => r.status === 'pending').length
+          };
+
+          const statCards = [
+            { title: 'إجمالي المنتجات', value: stats.products, icon: Package, color: 'bg-blue-500' },
+            { title: 'منتجات مميزة', value: stats.featuredProducts, icon: Star, color: 'bg-green-500' },
+            { title: 'فلاش سيل', value: stats.flashSaleProducts, icon: Zap, color: 'bg-purple-500' },
+            { title: 'مخزون منخفض', value: stats.lowStockProducts, icon: AlertTriangle, color: 'bg-red-500', alert: true },
+            { title: 'طلبات معلقة', value: stats.pendingRequests, icon: Clock, color: 'bg-orange-500' },
+          ];
+
+          return (
+            <div className="animate-fade-in">
+              <div className="mb-6">
+                <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">مرحباً بك، {merchant.name}</h1>
+                <p className="text-gray-600">إدارة متجرك ومنتجاتك بسهولة</p>
+              </div>
+
+              {/* Low Stock Alert */}
+              {lowStockProducts.length > 0 && (
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-6 low-stock-alert">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0">
+                      <AlertTriangle className="h-5 w-5 text-red-400" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-sm text-red-800">
+                        <strong>تنبيه مخزون منخفض:</strong> لديك {lowStockProducts.length} منتجات بمخزون أقل من 5 قطع
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6 mb-6 md:mb-8">
+                {statCards.map((card, index) => {
+                  const Icon = card.icon;
+                  return (
+                    <div key={index} className={`bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg card-hover ${card.alert && card.value > 0 ? 'ring-2 ring-red-200' : ''}`}>
+                      <div className="flex flex-col items-center text-center">
+                        <div className={`w-10 h-10 md:w-12 md:h-12 ${card.color} rounded-xl flex items-center justify-center mb-2 md:mb-4 relative`}>
+                          <Icon size={20} className="text-white md:w-6 md:h-6" />
+                          {card.alert && card.value > 0 && (
+                            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center animate-pulse">
+                              !
+                            </span>
+                          )}
+                        </div>
+                        <p className={`text-xl md:text-2xl font-black mb-1 ${card.alert && card.value > 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                          {card.value}
+                        </p>
+                        <p className="text-xs md:text-sm text-gray-500 font-medium">{card.title}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+                <div className="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg">
+                  <h3 className="text-lg md:text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
+                    <TrendingUp size={20} className="text-primary md:w-6 md:h-6" />
+                    آخر المنتجات
+                  </h3>
+                  <div className="space-y-3">
+                    {merchantProducts.slice(0, 5).map(product => {
+                      const hasStock = product.stock === undefined || product.stock === null || product.stock > 0;
+                      const isLowStock = product.stock !== undefined && product.stock !== null && product.stock <= 5 && product.stock > 0;
+                      
+                      return (
+                        <div key={product.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                          <img 
+                            src={product.images?.[0] || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=50'} 
+                            alt={product.name}
+                            className="w-12 h-12 rounded-lg object-cover"
+                          />
+                          <div className="flex-1">
+                            <p className="font-bold text-gray-900 text-sm">{product.name}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="text-primary font-black text-sm">{product.price} ج.م</p>
+                              {product.stock !== undefined && product.stock !== null && (
+                                <span className={`text-xs px-2 py-0.5 rounded ${
+                                  !hasStock ? 'bg-red-100 text-red-800' :
+                                  isLowStock ? 'bg-orange-100 text-orange-800' : 
+                                  'bg-green-100 text-green-800'
+                                }`}>
+                                  {!hasStock ? 'نفد' : isLowStock ? `${product.stock} متبقي` : `${product.stock} متوفر`}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-1">
+                            {product.isFeatured && (
+                              <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-bold">
+                                مميز
+                              </span>
+                            )}
+                            {isLowStock && (
+                              <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs font-bold stock-warning">
+                                قليل
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg">
+                  <h3 className="text-lg md:text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
+                    <Bell size={20} className="text-secondary md:w-6 md:h-6" />
+                    حالة الطلبات
+                  </h3>
+                  <div className="space-y-3">
+                    {merchantFlashRequests.slice(0, 3).map(request => (
+                      <div key={request.id} className="flex items-center justify-between p-3 bg-blue-50 rounded-xl">
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm">طلب فلاش سيل</p>
+                          <p className="text-gray-600 text-xs">السعر: {request.salePrice} ج.م</p>
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                          request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {request.status === 'pending' ? 'في الانتظار' :
+                           request.status === 'approved' ? 'موافق عليه' : 'مرفوض'}
+                        </span>
+                      </div>
+                    ))}
+                    
+                    {merchantFeaturedRequests.slice(0, 2).map(request => (
+                      <div key={request.id} className="flex items-center justify-between p-3 bg-green-50 rounded-xl">
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm">طلب مميز</p>
+                          <p className="text-gray-600 text-xs">النوع: {request.type === 'product' ? 'منتج' : 'متجر'}</p>
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                          request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {request.status === 'pending' ? 'في الانتظار' :
+                           request.status === 'approved' ? 'موافق عليه' : 'مرفوض'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Technical Support Component
+        const TechnicalSupport = ({ merchant }) => {
+          const [tickets, setTickets] = useState([]);
+          const [showNewTicketModal, setShowNewTicketModal] = useState(false);
+          const [selectedTicket, setSelectedTicket] = useState(null);
+          const { data: supportTickets } = useFirebaseData('supportTickets');
+
+          useEffect(() => {
+            if (supportTickets) {
+              const merchantTickets = Object.entries(supportTickets)
+                .filter(([id, ticket]) => ticket.senderId === merchant.id)
+                .map(([id, data]) => ({ id, ...data }));
+              setTickets(merchantTickets.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+            }
+          }, [supportTickets, merchant.id]);
+
+          const createTicket = async (ticketData) => {
+            try {
+              await push(ref(database, 'supportTickets'), {
+                ...ticketData,
+                senderId: merchant.id,
+                senderName: merchant.name,
+                senderType: 'merchant',
+                status: 'open',
+                createdAt: new Date().toISOString()
+              });
+              alert('تم إرسال التذكرة بنجاح');
+              setShowNewTicketModal(false);
+            } catch (error) {
+              alert('حدث خطأ أثناء إرسال التذكرة');
+            }
+          };
+
+          const addResponse = async (ticketId, message) => {
+            try {
+              await push(ref(database, `supportTickets/${ticketId}/responses`), {
+                message,
+                sender: 'merchant',
+                senderName: merchant.name,
+                timestamp: new Date().toISOString()
+              });
+              alert('تم إضافة الرد بنجاح');
+            } catch (error) {
+              alert('حدث خطأ أثناء إضافة الرد');
+            }
+          };
+
+          const getStatusColor = (status) => {
+            switch (status) {
+              case 'open': return 'bg-green-100 text-green-800';
+              case 'in-progress': return 'bg-yellow-100 text-yellow-800';
+              case 'closed': return 'bg-gray-100 text-gray-800';
+              default: return 'bg-blue-100 text-blue-800';
+            }
+          };
+
+          const getStatusText = (status) => {
+            switch (status) {
+              case 'open': return 'مفتوح';
+              case 'in-progress': return 'قيد المعالجة';
+              case 'closed': return 'مغلق';
+              default: return 'جديد';
+            }
+          };
+
+          const getPriorityColor = (priority) => {
+            switch (priority) {
+              case 'high': return 'bg-red-100 text-red-800';
+              case 'medium': return 'bg-yellow-100 text-yellow-800';
+              case 'low': return 'bg-green-100 text-green-800';
+              default: return 'bg-gray-100 text-gray-800';
+            }
+          };
+
+          const getPriorityText = (priority) => {
+            switch (priority) {
+              case 'high': return 'عالية';
+              case 'medium': return 'متوسطة';
+              case 'low': return 'منخفضة';
+              default: return 'عادية';
+            }
+          };
+
+          return (
+            <div className="animate-fade-in">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">الدعم الفني</h1>
+                  <p className="text-gray-600">تواصل مع فريق الدعم الفني</p>
+                </div>
+                <button
+                  onClick={() => setShowNewTicketModal(true)}
+                  className="w-full md:w-auto bg-primary hover:bg-primaryDark text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Plus size={20} />
+                  تذكرة جديدة
+                </button>
+              </div>
+
+              {/* Stats Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div className="bg-white rounded-xl p-4 shadow-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-blue-600">{tickets.filter(t => t.status === 'open').length}</p>
+                    <p className="text-sm text-gray-600">تذاكر مفتوحة</p>
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-4 shadow-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-yellow-600">{tickets.filter(t => t.status === 'in-progress').length}</p>
+                    <p className="text-sm text-gray-600">قيد المعالجة</p>
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-4 shadow-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-green-600">{tickets.filter(t => t.status === 'closed').length}</p>
+                    <p className="text-sm text-gray-600">مغلقة</p>
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-4 shadow-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-gray-900">{tickets.length}</p>
+                    <p className="text-sm text-gray-600">إجمالي التذاكر</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tickets List */}
+              <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-4 md:p-6">
+                <div className="space-y-4">
+                  {tickets.map(ticket => (
+                    <div key={ticket.id} className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h4 className="font-bold text-gray-900">{ticket.subject}</h4>
+                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${getStatusColor(ticket.status)}`}>
+                              {getStatusText(ticket.status)}
+                            </span>
+                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${getPriorityColor(ticket.priority)}`}>
+                              {getPriorityText(ticket.priority)}
+                            </span>
+                          </div>
+                          <p className="text-gray-600 text-sm mb-2">{ticket.description}</p>
+                          <div className="flex items-center gap-4 text-xs text-gray-500">
+                            <span>التاريخ: {new Date(ticket.createdAt).toLocaleDateString('ar-EG')}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setSelectedTicket(ticket)}
+                            className="px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-bold"
+                          >
+                            عرض
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {tickets.length === 0 && (
+                    <div className="text-center py-12">
+                      <HelpCircle size={48} className="mx-auto text-gray-300 mb-4" />
+                      <p className="text-gray-500 font-medium">لم تقم بإرسال أي تذاكر دعم فني بعد</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* New Ticket Modal */}
+              {showNewTicketModal && (
+                <NewTicketModal
+                  onClose={() => setShowNewTicketModal(false)}
+                  onSubmit={createTicket}
+                />
+              )}
+
+              {/* Ticket Detail Modal */}
+              {selectedTicket && (
+                <TicketDetailModal
+                  ticket={selectedTicket}
+                  onClose={() => setSelectedTicket(null)}
+                  onAddResponse={addResponse}
+                />
+              )}
+            </div>
+          );
+        };
+
+        // New Ticket Modal Component
+        const NewTicketModal = ({ onClose, onSubmit }) => {
+          const [formData, setFormData] = useState({
+            subject: '',
+            description: '',
+            priority: 'medium',
+            category: 'general'
+          });
+          const [loading, setLoading] = useState(false);
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+            await onSubmit(formData);
+            setLoading(false);
+          };
+
+          const categories = [
+            { value: 'general', label: 'عام' },
+            { value: 'technical', label: 'مشكلة تقنية' },
+            { value: 'account', label: 'مشكلة في الحساب' },
+            { value: 'products', label: 'مشكلة في المنتجات' },
+            { value: 'payments', label: 'مشكلة في المدفوعات' },
+            { value: 'other', label: 'أخرى' }
+          ];
+
+          const priorities = [
+            { value: 'low', label: 'منخفضة' },
+            { value: 'medium', label: 'متوسطة' },
+            { value: 'high', label: 'عالية' }
+          ];
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center sm:p-4 z-50">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">تذكرة دعم فني جديدة</h2>
+                  <button
+                    onClick={onClose}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">موضوع التذكرة</label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.subject}
+                      onChange={(e) => setFormData({...formData, subject: e.target.value})}
+                      placeholder="اكتب موضوع المشكلة"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">التصنيف</label>
+                      <select
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.category}
+                        onChange={(e) => setFormData({...formData, category: e.target.value})}
+                      >
+                        {categories.map(cat => (
+                          <option key={cat.value} value={cat.value}>{cat.label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">الأولوية</label>
+                      <select
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.priority}
+                        onChange={(e) => setFormData({...formData, priority: e.target.value})}
+                      >
+                        {priorities.map(priority => (
+                          <option key={priority.value} value={priority.value}>{priority.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">وصف المشكلة</label>
+                    <textarea
+                      required
+                      rows="5"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
+                      placeholder="اشرح المشكلة بالتفصيل..."
+                    />
+                  </div>
+
+                  <div className="flex gap-4 pt-6">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-primary hover:bg-primaryDark text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {loading ? 'جاري الإرسال...' : 'إرسال التذكرة'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Ticket Detail Modal Component
+        const TicketDetailModal = ({ ticket, onClose, onAddResponse }) => {
+          const [response, setResponse] = useState('');
+          const [loading, setLoading] = useState(false);
+
+          const handleAddResponse = async () => {
+            if (!response.trim()) return;
+            
+            setLoading(true);
+            await onAddResponse(ticket.id, response);
+            setResponse('');
+            setLoading(false);
+          };
+
+          const responses = ticket.responses ? Object.values(ticket.responses) : [];
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center sm:p-4 z-50">
+              <div className="bg-white rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">تفاصيل التذكرة</h2>
+                  <button
+                    onClick={onClose}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <div className="space-y-6">
+                  {/* Ticket Info */}
+                  <div className="bg-gray-50 p-4 rounded-xl">
+                    <h3 className="font-bold text-gray-900 mb-2">{ticket.subject}</h3>
+                    <p className="text-gray-600 mb-4">{ticket.description}</p>
+                    <div className="flex flex-wrap gap-4 text-sm text-gray-500">
+                      <span>التاريخ: {new Date(ticket.createdAt).toLocaleDateString('ar-EG')}</span>
+                      <span>الحالة: {ticket.status}</span>
+                      <span>الأولوية: {ticket.priority}</span>
+                    </div>
+                  </div>
+
+                  {/* Responses */}
+                  <div>
+                    <h4 className="font-bold text-gray-900 mb-4">الردود</h4>
+                    <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
+                      {responses.map((resp, index) => (
+                        <div key={index} className={`p-3 rounded-lg ${
+                          resp.sender === 'admin' ? 'bg-blue-50 mr-8' : 'bg-gray-50 ml-8'
+                        }`}>
+                          <p className="text-sm">{resp.message}</p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {resp.sender === 'admin' ? 'الإدارة' : 'أنت'} - {new Date(resp.timestamp).toLocaleString('ar-EG')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add Response */}
+                    {ticket.status !== 'closed' && (
+                      <div className="space-y-3">
+                        <textarea
+                          rows="3"
+                          className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                          value={response}
+                          onChange={(e) => setResponse(e.target.value)}
+                          placeholder="اكتب ردك هنا..."
+                        />
+                        <button
+                          onClick={handleAddResponse}
+                          disabled={loading || !response.trim()}
+                          className="w-full bg-primary hover:bg-primaryDark text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                        >
+                          {loading ? 'جاري الإرسال...' : 'إضافة رد'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Store Sharing Dashboard (keeping existing functionality)
+        const StoreSharingDashboard = ({ merchant }) => {
+          const [copiedLink, setCopiedLink] = useState(false);
+          const [stats, setStats] = useState({
+            views: Math.floor(Math.random() * 1000) + 100,
+            shares: Math.floor(Math.random() * 50) + 10,
+            clicks: Math.floor(Math.random() * 200) + 50
+          });
+
+          const baseUrl = window.location.origin;
+          const storeUrl = `${baseUrl}/store/${merchant.id}`;
+          const mallUrl = `${baseUrl}/?store=${merchant.id}`;
+          
+          const copyToClipboard = async (text, type) => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopiedLink(type);
+              setTimeout(() => setCopiedLink(false), 2000);
+            } catch (err) {
+              console.error('Failed to copy: ', err);
+            }
+          };
+
+          const shareLinks = [
+            {
+              name: 'واتساب',
+              icon: MessageCircle,
+              color: 'bg-green-500',
+              url: `https://wa.me/?text=شاهد متجر ${merchant.name} في مول مطروح ${storeUrl}`,
+            },
+            {
+              name: 'تيليجرام', 
+              icon: Send,
+              color: 'bg-blue-500',
+              url: `https://t.me/share/url?url=${encodeURIComponent(storeUrl)}&text=شاهد متجر ${merchant.name}`,
+            },
+            {
+              name: 'فيسبوك',
+              icon: Globe,
+              color: 'bg-blue-600',
+              url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(storeUrl)}`,
+            },
+            {
+              name: 'تويتر',
+              icon: Globe,
+              color: 'bg-sky-500',
+              url: `https://twitter.com/intent/tweet?url=${encodeURIComponent(storeUrl)}&text=شاهد متجر ${merchant.name}`,
+            }
+          ];
+
+          const downloadQR = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 200;
+            canvas.height = 200;
+            
+            ctx.fillStyle = '#000';
+            for(let i = 0; i < 10; i++) {
+              for(let j = 0; j < 10; j++) {
+                if(Math.random() > 0.5) {
+                  ctx.fillRect(i * 20, j * 20, 18, 18);
+                }
+              }
+            }
+            
+            const link = document.createElement('a');
+            link.download = `qr-${merchant.name}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+          };
+
+          return (
+            <div className="animate-fade-in space-y-6 md:space-y-8">
+              {/* Store Header */}
+              <div className="glass-card rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-2xl">
+                <div className="flex flex-col md:flex-row items-center gap-6 mb-6">
+                  <div className="relative">
+                    <img 
+                      src={merchant.image || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100'} 
+                      alt={merchant.name}
+                      className="w-20 h-20 rounded-2xl object-cover shadow-lg"
+                    />
+                    {merchant.isFeatured && (
+                      <span className="absolute -top-2 -right-2 bg-secondary text-white text-xs font-bold px-2 py-1 rounded-lg">
+                        مميز
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex-1 text-center md:text-right">
+                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">{merchant.name}</h1>
+                    <p className="text-gray-600 mb-2">{merchant.description}</p>
+                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 text-sm text-gray-500">
+                      <span className="flex items-center gap-1">
+                        <Clock size={14} />
+                        {merchant.hours}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Store size={14} />
+                        {merchant.location}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-4 mb-8">
+                  <div className="text-center p-4 bg-blue-50 rounded-2xl">
+                    <div className="flex items-center justify-center w-10 h-10 bg-blue-500 rounded-xl mx-auto mb-2">
+                      <Eye size={20} className="text-white" />
+                    </div>
+                    <p className="text-2xl font-black text-blue-600">{stats.views}</p>
+                    <p className="text-xs text-gray-600">مشاهدة</p>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 rounded-2xl">
+                    <div className="flex items-center justify-center w-10 h-10 bg-green-500 rounded-xl mx-auto mb-2">
+                      <Share2 size={20} className="text-white" />
+                    </div>
+                    <p className="text-2xl font-black text-green-600">{stats.shares}</p>
+                    <p className="text-xs text-gray-600">مشاركة</p>
+                  </div>
+                  <div className="text-center p-4 bg-purple-50 rounded-2xl">
+                    <div className="flex items-center justify-center w-10 h-10 bg-purple-500 rounded-xl mx-auto mb-2">
+                      <TrendingUp size={20} className="text-white" />
+                    </div>
+                    <p className="text-2xl font-black text-purple-600">{stats.clicks}</p>
+                    <p className="text-xs text-gray-600">نقرة</p>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="flex flex-col md:flex-row gap-4">
+                  <a 
+                    href={storeUrl} 
+                    target="_blank" 
+                    className="flex-1 bg-primary hover:bg-primaryDark text-white py-3 px-6 rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+                  >
+                    <ExternalLink size={20} />
+                    معاينة المتجر
+                  </a>
+                  <a 
+                    href={mallUrl} 
+                    target="_blank" 
+                    className="flex-1 bg-secondary hover:bg-orange-600 text-white py-3 px-6 rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Home size={20} />
+                    المتجر في المول
+                  </a>
+                </div>
+              </div>
+
+              {/* Share Links */}
+              <div className="glass-card rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-2xl">
+                <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                  <Share2 size={24} className="text-primary md:w-7 md:h-7" />
+                  مشاركة المتجر
+                </h2>
+
+                {/* Copy Links */}
+                <div className="space-y-4 mb-8">
+                  <div className="bg-gray-50 rounded-2xl p-4">
+                    <label className="block text-sm font-bold text-gray-700 mb-2">رابط المتجر المباشر</label>
+                    <div className="flex gap-2">
+                      <input 
+                        type="text" 
+                        value={storeUrl}
+                        readOnly
+                        className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono"
+                      />
+                      <button
+                        onClick={() => copyToClipboard(storeUrl, 'store')}
+                        className={`px-6 py-3 rounded-xl font-bold transition-all ${
+                          copiedLink === 'store' 
+                            ? 'bg-green-500 text-white' 
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        {copiedLink === 'store' ? <CheckCircle size={20} /> : <Copy size={20} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 rounded-2xl p-4">
+                    <label className="block text-sm font-bold text-gray-700 mb-2">رابط المتجر في المول</label>
+                    <div className="flex gap-2">
+                      <input 
+                        type="text" 
+                        value={mallUrl}
+                        readOnly
+                        className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono"
+                      />
+                      <button
+                        onClick={() => copyToClipboard(mallUrl, 'mall')}
+                        className={`px-6 py-3 rounded-xl font-bold transition-all ${
+                          copiedLink === 'mall' 
+                            ? 'bg-green-500 text-white' 
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        {copiedLink === 'mall' ? <CheckCircle size={20} /> : <Copy size={20} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Social Share */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                  {shareLinks.map((social, index) => {
+                    const Icon = social.icon;
+                    return (
+                      <a
+                        key={index}
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${social.color} hover:opacity-80 text-white p-4 rounded-2xl font-bold transition-all card-hover flex flex-col items-center gap-2`}
+                      >
+                        <Icon size={24} />
+                        <span className="text-sm">{social.name}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+
+                {/* QR Code Section */}
+                <div className="border-t border-gray-200 pt-8">
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">رمز الاستجابة السريعة</h3>
+                  <div className="flex flex-col md:flex-row items-center gap-6">
+                    <div className="w-32 h-32 bg-gray-800 rounded-2xl flex items-center justify-center">
+                      <QrCode size={80} className="text-white" />
+                    </div>
+                    <div className="flex-1 text-center md:text-right">
+                      <p className="text-gray-600 mb-4">يمكن للعملاء مسح هذا الرمز للوصول مباشرة لمتجرك</p>
+                      <button
+                        onClick={downloadQR}
+                        className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-bold transition-colors flex items-center gap-2 mx-auto md:mx-0"
+                      >
+                        <Download size={20} />
+                        تحميل الرمز
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Marketing Tips */}
+              <div className="glass-card rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-2xl">
+                <h2 className="text-xl md:text-2xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                  <BarChart3 size={24} className="text-green-500 md:w-7 md:h-7" />
+                  نصائح للتسويق
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-blue-50 p-6 rounded-2xl">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+                        <Smartphone size={20} className="text-white" />
+                      </div>
+                      <h3 className="font-bold text-blue-800">شارك في الواتساب</h3>
+                    </div>
+                    <p className="text-blue-600 text-sm">أرسل رابط متجرك في مجموعات الواتساب والحالة لزيادة المشاهدات</p>
+                  </div>
+
+                  <div className="bg-green-50 p-6 rounded-2xl">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center">
+                        <Globe size={20} className="text-white" />
+                      </div>
+                      <h3 className="font-bold text-green-800">انشر في وسائل التواصل</h3>
+                    </div>
+                    <p className="text-green-600 text-sm">شارك الرابط في صفحاتك على فيسبوك وإنستجرام لجذب عملاء جدد</p>
+                  </div>
+
+                  <div className="bg-purple-50 p-6 rounded-2xl">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 bg-purple-500 rounded-xl flex items-center justify-center">
+                        <QrCode size={20} className="text-white" />
+                      </div>
+                      <h3 className="font-bold text-purple-800">استخدم رمز الاستجابة</h3>
+                    </div>
+                    <p className="text-purple-600 text-sm">اطبع الرمز والصقه في متجرك ليتمكن الزوار من الوصول بسهولة</p>
+                  </div>
+
+                  <div className="bg-orange-50 p-6 rounded-2xl">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center">
+                        <Star size={20} className="text-white" />
+                      </div>
+                      <h3 className="font-bold text-orange-800">حدث منتجاتك</h3>
+                    </div>
+                    <p className="text-orange-600 text-sm">أضف منتجات جديدة بانتظام واطلب ظهورها في القسم المميز</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Product Management Component (keeping existing functionality with mobile improvements)
+        const ProductManagement = ({ merchant }) => {
+          const { data: products, loading } = useFirebaseData('products');
+          const { data: categories } = useFirebaseData('categories');
+          const [showAddModal, setShowAddModal] = useState(false);
+          const [editingProduct, setEditingProduct] = useState(null);
+          const [searchTerm, setSearchTerm] = useState('');
+          const [stockFilter, setStockFilter] = useState('all');
+
+          const merchantProducts = useMemo(() => {
+            if (!products) return [];
+            return Object.entries(products)
+              .filter(([id, product]) => product.storeId === merchant.id)
+              .map(([id, product]) => ({ id, ...product }));
+          }, [products, merchant.id]);
+
+          const categoriesArray = useMemo(() => {
+            if (!categories) return [];
+            return Object.entries(categories).map(([id, data]) => ({ id, ...data }));
+          }, [categories]);
+
+          const filteredProducts = useMemo(() => {
+            let filtered = merchantProducts.filter(product => 
+              product.name?.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+
+            if (stockFilter === 'low') {
+              filtered = filtered.filter(p => p.stock !== undefined && p.stock !== null && p.stock <= 5 && p.stock > 0);
+            } else if (stockFilter === 'out') {
+              filtered = filtered.filter(p => p.stock !== undefined && p.stock !== null && p.stock === 0);
+            } else if (stockFilter === 'available') {
+              filtered = filtered.filter(p => p.stock === undefined || p.stock === null || p.stock > 5);
+            }
+
+            return filtered;
+          }, [merchantProducts, searchTerm, stockFilter]);
+
+          const handleDeleteProduct = async (productId) => {
+            if (window.confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
+              try {
+                await remove(ref(database, `products/${productId}`));
+                alert('تم حذف المنتج بنجاح');
+              } catch (error) {
+                alert('حدث خطأ أثناء حذف المنتج');
+              }
+            }
+          };
+
+          const toggleFeatured = async (productId, currentStatus) => {
+            try {
+              await update(ref(database, `products/${productId}`), {
+                isFeatured: !currentStatus
+              });
+            } catch (error) {
+              alert('حدث خطأ أثناء تحديث حالة المنتج');
+            }
+          };
+
+          const updateStock = async (productId, newStock) => {
+            try {
+              await update(ref(database, `products/${productId}`), {
+                stock: parseInt(newStock)
+              });
+            } catch (error) {
+              alert('حدث خطأ أثناء تحديث المخزون');
+            }
+          };
+
+          if (loading) {
+            return <div className="flex items-center justify-center h-64">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-gray-600">جاري تحميل المنتجات...</p>
+              </div>
+            </div>;
+          }
+
+          return (
+            <div className="animate-fade-in">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">إدارة المنتجات</h1>
+                  <p className="text-gray-600">إدارة منتجات متجرك والمخزون</p>
+                </div>
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="w-full md:w-auto bg-primary hover:bg-primaryDark text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Plus size={20} />
+                  إضافة منتج جديد
+                </button>
+              </div>
+
+              <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-4 md:p-6 mb-6">
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search size={20} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="البحث في المنتجات..."
+                      className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <select
+                    className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                    value={stockFilter}
+                    onChange={(e) => setStockFilter(e.target.value)}
+                  >
+                    <option value="all">كل المنتجات</option>
+                    <option value="available">متوفر</option>
+                    <option value="low">مخزون منخفض</option>
+                    <option value="out">نفد المخزون</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                  {filteredProducts.map(product => {
+                    const hasStock = product.stock === undefined || product.stock === null || product.stock > 0;
+                    const isLowStock = product.stock !== undefined && product.stock !== null && product.stock <= 5 && product.stock > 0;
+                    
+                    return (
+                      <div key={product.id} className={`border rounded-xl md:rounded-2xl p-4 hover:shadow-lg transition-shadow ${
+                        !hasStock ? 'border-red-200 bg-red-50' :
+                        isLowStock ? 'border-orange-200 bg-orange-50' : 
+                        'border-gray-200'
+                      }`}>
+                        <div className="relative mb-4">
+                          <img 
+                            src={product.images?.[0] || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=300'} 
+                            alt={product.name}
+                            className="w-full h-48 object-cover rounded-xl"
+                          />
+                          {product.isFeatured && (
+                            <span className="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded-lg text-xs font-bold">
+                              مميز
+                            </span>
+                          )}
+                          {product.flashSaleEndTime && (
+                            <span className="absolute top-2 left-2 bg-purple-500 text-white px-2 py-1 rounded-lg text-xs font-bold">
+                              فلاش سيل
+                            </span>
+                          )}
+                          
+                          {/* Stock Status Badge */}
+                          {product.stock !== undefined && product.stock !== null && (
+                            <span className={`absolute bottom-2 right-2 px-2 py-1 rounded-lg text-xs font-bold ${
+                              product.stock === 0 ? 'bg-red-500 text-white' :
+                              product.stock <= 5 ? 'bg-orange-500 text-white stock-warning' :
+                              'bg-green-500 text-white'
+                            }`}>
+                              {product.stock === 0 ? 'نفد' : `${product.stock} متوفر`}
+                            </span>
+                          )}
+                        </div>
+                        
+                        <div className="space-y-3">
+                          <div>
+                            <h3 className="font-bold text-gray-900 text-lg">{product.name}</h3>
+                            <p className="text-gray-600 text-sm line-clamp-2">{product.description}</p>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-primary font-black text-xl">{product.price} ج.م</span>
+                              {product.oldPrice && (
+                                <span className="text-gray-400 line-through text-sm mr-2">{product.oldPrice} ج.م</span>
+                              )}
+                            </div>
+                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-lg text-xs font-bold">
+                              {product.category || 'غير محدد'}
+                            </span>
+                          </div>
+
+                          {/* Stock Management */}
+                          {product.stock !== undefined && product.stock !== null && (
+                            <div className="bg-gray-50 p-3 rounded-lg">
+                              <label className="block text-xs font-bold text-gray-600 mb-2">إدارة المخزون</label>
+                              <div className="flex gap-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={product.stock}
+                                  onChange={(e) => updateStock(product.id, e.target.value)}
+                                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                                />
+                                <span className="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm font-bold flex items-center">
+                                  <Package2 size={16} className="mr-1" />
+                                  قطعة
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex gap-2 pt-3 border-t border-gray-100">
+                            <button
+                              onClick={() => setEditingProduct(product)}
+                              className="flex-1 bg-blue-50 text-blue-600 py-2 rounded-lg font-bold text-sm hover:bg-blue-100 transition-colors flex items-center justify-center gap-1"
+                            >
+                              <Edit size={16} />
+                              تعديل
+                            </button>
+                            <button
+                              onClick={() => toggleFeatured(product.id, product.isFeatured)}
+                              className={`flex-1 py-2 rounded-lg font-bold text-sm transition-colors flex items-center justify-center gap-1 ${
+                                product.isFeatured 
+                                  ? 'bg-green-50 text-green-600 hover:bg-green-100' 
+                                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                              }`}
+                            >
+                              <Star size={16} />
+                              {product.isFeatured ? 'إلغاء المميز' : 'جعل مميز'}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(product.id)}
+                              className="px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {filteredProducts.length === 0 && (
+                  <div className="text-center py-12">
+                    <Package size={48} className="mx-auto text-gray-300 mb-4" />
+                    <p className="text-gray-500 font-medium">لا توجد منتجات</p>
+                  </div>
+                )}
+              </div>
+
+              {(showAddModal || editingProduct) && (
+                <ProductModal
+                  product={editingProduct}
+                  merchant={merchant}
+                  categories={categoriesArray}
+                  onClose={() => {
+                    setShowAddModal(false);
+                    setEditingProduct(null);
+                  }}
+                />
+              )}
+            </div>
+          );
+        };
+
+        // Product Modal Component (keeping existing functionality)
+        const ProductModal = ({ product, merchant, categories, onClose }) => {
+          const [formData, setFormData] = useState({
+            name: product?.name || '',
+            description: product?.description || '',
+            price: product?.price || '',
+            oldPrice: product?.oldPrice || '',
+            category: product?.category || '',
+            images: product?.images || [''],
+            sizes: product?.sizes || [],
+            colors: product?.colors || [],
+            weights: product?.weights || [],
+            extras: product?.extras || [],
+            specs: product?.specs || '',
+            stock: product?.stock !== undefined ? product.stock : '',
+            isFeatured: product?.isFeatured || false
+          });
+          const [loading, setLoading] = useState(false);
+          const [newSize, setNewSize] = useState('');
+          const [newColor, setNewColor] = useState('');
+          const [newWeight, setNewWeight] = useState({ name: '', price: '' });
+          const [newExtra, setNewExtra] = useState({ name: '', price: '' });
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+
+            try {
+              const productData = {
+                ...formData,
+                storeId: merchant.id,
+                price: parseFloat(formData.price),
+                oldPrice: formData.oldPrice ? parseFloat(formData.oldPrice) : null,
+                weights: formData.weights.map(w => ({ ...w, price: parseFloat(w.price) })),
+                extras: formData.extras.map(e => ({ ...e, price: parseFloat(e.price) })),
+                images: formData.images.filter(img => img.trim() !== ''),
+                stock: formData.stock !== '' ? parseInt(formData.stock) : null,
+                updatedAt: new Date().toISOString()
+              };
+
+              if (product) {
+                await update(ref(database, `products/${product.id}`), productData);
+                alert('تم تحديث المنتج بنجاح');
+              } else {
+                await push(ref(database, 'products'), {
+                  ...productData,
+                  createdAt: new Date().toISOString()
+                });
+                alert('تم إضافة المنتج بنجاح');
+              }
+              onClose();
+            } catch (error) {
+              alert('حدث خطأ أثناء حفظ المنتج');
+            }
+            setLoading(false);
+          };
+
+          const addImage = () => {
+            setFormData({...formData, images: [...formData.images, '']});
+          };
+
+          const updateImage = (index, value) => {
+            const newImages = [...formData.images];
+            newImages[index] = value;
+            setFormData({...formData, images: newImages});
+          };
+
+          const removeImage = (index) => {
+            const newImages = formData.images.filter((_, i) => i !== index);
+            setFormData({...formData, images: newImages});
+          };
+
+          const addSize = () => {
+            if (newSize.trim()) {
+              setFormData({...formData, sizes: [...formData.sizes, newSize.trim()]});
+              setNewSize('');
+            }
+          };
+
+          const removeSize = (index) => {
+            setFormData({...formData, sizes: formData.sizes.filter((_, i) => i !== index)});
+          };
+
+          const addColor = () => {
+            if (newColor.trim()) {
+              setFormData({...formData, colors: [...formData.colors, newColor.trim()]});
+              setNewColor('');
+            }
+          };
+
+          const removeColor = (index) => {
+            setFormData({...formData, colors: formData.colors.filter((_, i) => i !== index)});
+          };
+
+          const addWeight = () => {
+            if (newWeight.name.trim() && newWeight.price) {
+              setFormData({...formData, weights: [...formData.weights, newWeight]});
+              setNewWeight({ name: '', price: '' });
+            }
+          };
+
+          const removeWeight = (index) => {
+            setFormData({...formData, weights: formData.weights.filter((_, i) => i !== index)});
+          };
+
+          const addExtra = () => {
+            if (newExtra.name.trim() && newExtra.price) {
+              setFormData({...formData, extras: [...formData.extras, newExtra]});
+              setNewExtra({ name: '', price: '' });
+            }
+          };
+
+          const removeExtra = (index) => {
+            setFormData({...formData, extras: formData.extras.filter((_, i) => i !== index)});
+          };
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center sm:p-4 z-50 overflow-y-auto">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">
+                    {product ? 'تعديل المنتج' : 'إضافة منتج جديد'}
+                  </h2>
+                  <button
+                    onClick={onClose}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">اسم المنتج</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.name}
+                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">التصنيف</label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.category}
+                        onChange={(e) => setFormData({...formData, category: e.target.value})}
+                        placeholder="مثال: ملابس، إلكترونيات"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">وصف المنتج</label>
+                    <textarea
+                      required
+                      rows="3"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">السعر (ج.م)</label>
+                      <input
+                        type="number"
+                        required
+                        step="0.01"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.price}
+                        onChange={(e) => setFormData({...formData, price: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">السعر القديم (اختياري)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.oldPrice}
+                        onChange={(e) => setFormData({...formData, oldPrice: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        المخزون (اختياري)
+                        <span className="text-xs text-gray-500 block">اترك فارغ إذا لم تريد تتبع المخزون</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.stock}
+                        onChange={(e) => setFormData({...formData, stock: e.target.value})}
+                        placeholder="عدد القطع المتوفرة"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Images Section */}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">صور المنتج</label>
+                    <div className="space-y-3">
+                      {formData.images.map((image, index) => (
+                        <div key={index} className="flex gap-2">
+                          <input
+                            type="url"
+                            placeholder="رابط الصورة من Pexels"
+                            className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                            value={image}
+                            onChange={(e) => updateImage(index, e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeImage(index)}
+                            className="px-3 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={addImage}
+                        className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Plus size={16} />
+                        إضافة صورة
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Sizes Section */}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">المقاسات المتاحة</label>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {formData.sizes.map((size, index) => (
+                        <span key={index} className="bg-gray-100 px-3 py-1 rounded-lg text-sm flex items-center gap-2">
+                          {size}
+                          <button
+                            type="button"
+                            onClick={() => removeSize(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="مقاس جديد"
+                        className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newSize}
+                        onChange={(e) => setNewSize(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSize())}
+                      />
+                      <button
+                        type="button"
+                        onClick={addSize}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primaryDark transition-colors"
+                      >
+                        إضافة
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Colors Section */}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">الألوان المتاحة</label>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {formData.colors.map((color, index) => (
+                        <span key={index} className="bg-gray-100 px-3 py-1 rounded-lg text-sm flex items-center gap-2">
+                          {color}
+                          <button
+                            type="button"
+                            onClick={() => removeColor(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="لون جديد"
+                        className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newColor}
+                        onChange={(e) => setNewColor(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addColor())}
+                      />
+                      <button
+                        type="button"
+                        onClick={addColor}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primaryDark transition-colors"
+                      >
+                        إضافة
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Weights Section */}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">الأوزان والأحجام</label>
+                    <div className="space-y-2 mb-3">
+                      {formData.weights.map((weight, index) => (
+                        <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                          <span className="font-medium">{weight.name} - {weight.price} ج.م</span>
+                          <button
+                            type="button"
+                            onClick={() => removeWeight(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="الوزن/الحجم"
+                        className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newWeight.name}
+                        onChange={(e) => setNewWeight({...newWeight, name: e.target.value})}
+                      />
+                      <input
+                        type="number"
+                        placeholder="السعر"
+                        step="0.01"
+                        className="w-24 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newWeight.price}
+                        onChange={(e) => setNewWeight({...newWeight, price: e.target.value})}
+                      />
+                      <button
+                        type="button"
+                        onClick={addWeight}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primaryDark transition-colors"
+                      >
+                        إضافة
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Extras Section */}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">الإضافات</label>
+                    <div className="space-y-2 mb-3">
+                      {formData.extras.map((extra, index) => (
+                        <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                          <span className="font-medium">{extra.name} - +{extra.price} ج.م</span>
+                          <button
+                            type="button"
+                            onClick={() => removeExtra(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="اسم الإضافة"
+                        className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newExtra.name}
+                        onChange={(e) => setNewExtra({...newExtra, name: e.target.value})}
+                      />
+                      <input
+                        type="number"
+                        placeholder="السعر الإضافي"
+                        step="0.01"
+                        className="w-32 px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={newExtra.price}
+                        onChange={(e) => setNewExtra({...newExtra, price: e.target.value})}
+                      />
+                      <button
+                        type="button"
+                        onClick={addExtra}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primaryDark transition-colors"
+                      >
+                        إضافة
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">المواصفات التقنية</label>
+                    <textarea
+                      rows="3"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.specs}
+                      onChange={(e) => setFormData({...formData, specs: e.target.value})}
+                      placeholder="المواصفات التقنية للمنتج..."
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="featured"
+                      className="w-5 h-5 text-primary border-gray-300 rounded focus:ring-primary"
+                      checked={formData.isFeatured}
+                      onChange={(e) => setFormData({...formData, isFeatured: e.target.checked})}
+                    />
+                    <label htmlFor="featured" className="text-sm font-bold text-gray-700">
+                      منتج مميز
+                    </label>
+                  </div>
+
+                  <div className="flex gap-4 pt-6">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-primary hover:bg-primaryDark text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {loading ? 'جاري الحفظ...' : (product ? 'تحديث المنتج' : 'إضافة المنتج')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Flash Sale Requests Component (keeping existing functionality)
+        const MerchantFlashSaleRequests = ({ merchant }) => {
+          const { data: flashSaleRequests, loading } = useFirebaseData('flashSaleRequests');
+          const { data: products } = useFirebaseData('products');
+          const [showRequestModal, setShowRequestModal] = useState(false);
+
+          const merchantProducts = useMemo(() => {
+            if (!products) return [];
+            return Object.entries(products)
+              .filter(([id, product]) => product.storeId === merchant.id)
+              .map(([id, product]) => ({ id, ...product }));
+          }, [products, merchant.id]);
+
+          const merchantRequests = useMemo(() => {
+            if (!flashSaleRequests) return [];
+            return Object.entries(flashSaleRequests)
+              .filter(([id, request]) => request.storeId === merchant.id)
+              .map(([id, request]) => ({ id, ...request }))
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          }, [flashSaleRequests, merchant.id]);
+
+          if (loading) {
+            return <div className="flex items-center justify-center h-64">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-gray-600">جاري تحميل الطلبات...</p>
+              </div>
+            </div>;
+          }
+
+          return (
+            <div className="animate-fade-in">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">طلبات فلاش سيل</h1>
+                  <p className="text-gray-600">إدارة طلبات العروض السريعة</p>
+                </div>
+                <button
+                  onClick={() => setShowRequestModal(true)}
+                  className="w-full md:w-auto bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Zap size={20} />
+                  طلب فلاش سيل جديد
+                </button>
+              </div>
+
+              <div className="space-y-4 md:space-y-6">
+                {merchantRequests.map(request => {
+                  const product = merchantProducts.find(p => p.id === request.productId);
+                  
+                  return (
+                    <div key={request.id} className="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg">
+                      <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden">
+                            <img 
+                              src={product?.images?.[0] || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100'} 
+                              alt={product?.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div>
+                            <h3 className="text-lg md:text-xl font-black text-gray-900">{product?.name}</h3>
+                            <p className="text-sm text-gray-500">تاريخ الطلب: {new Date(request.createdAt).toLocaleDateString('ar-EG')}</p>
+                          </div>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {request.status === 'pending' ? 'في الانتظار' :
+                           request.status === 'approved' ? 'موافق عليه' : 'مرفوض'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <p className="text-sm text-gray-500 mb-1">السعر الأصلي</p>
+                          <p className="text-lg font-black text-gray-900">{request.originalPrice} ج.م</p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <p className="text-sm text-gray-500 mb-1">سعر العرض المطلوب</p>
+                          <p className="text-lg font-black text-secondary">{request.salePrice} ج.م</p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <p className="text-sm text-gray-500 mb-1">المدة المطلوبة</p>
+                          <p className="text-lg font-black text-primary">{request.duration} ساعة</p>
+                        </div>
+                      </div>
+
+                      {request.message && (
+                        <div className="bg-blue-50 p-4 rounded-xl mb-4">
+                          <p className="text-sm text-gray-600"><strong>رسالتك:</strong> {request.message}</p>
+                        </div>
+                      )}
+
+                      {request.status === 'approved' && (
+                        <div className="bg-green-50 p-4 rounded-xl">
+                          <p className="text-green-800 font-bold">
+                            تم الموافقة! السعر النهائي: {request.negotiatedPrice || request.salePrice} ج.م
+                            {request.negotiatedDuration && ` - المدة: ${request.negotiatedDuration} ساعة`}
+                          </p>
+                        </div>
+                      )}
+
+                      {request.status === 'rejected' && (
+                        <div className="bg-red-50 p-4 rounded-xl">
+                          <p className="text-red-800 font-bold">تم رفض الطلب</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {merchantRequests.length === 0 && (
+                  <div className="text-center py-12">
+                    <Zap size={48} className="mx-auto text-gray-300 mb-4" />
+                    <p className="text-gray-500 font-medium">لم تقم بإرسال أي طلبات فلاش سيل بعد</p>
+                  </div>
+                )}
+              </div>
+
+              {showRequestModal && (
+                <FlashSaleRequestModal
+                  merchant={merchant}
+                  products={merchantProducts}
+                  onClose={() => setShowRequestModal(false)}
+                />
+              )}
+            </div>
+          );
+        };
+
+        // Flash Sale Request Modal (keeping existing functionality)
+        const FlashSaleRequestModal = ({ merchant, products, onClose }) => {
+          const [formData, setFormData] = useState({
+            productId: '',
+            originalPrice: '',
+            salePrice: '',
+            duration: '24',
+            message: ''
+          });
+          const [loading, setLoading] = useState(false);
+
+          const selectedProduct = products.find(p => p.id === formData.productId);
+
+          useEffect(() => {
+            if (selectedProduct) {
+              setFormData(prev => ({
+                ...prev,
+                originalPrice: selectedProduct.price.toString()
+              }));
+            }
+          }, [selectedProduct]);
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+
+            try {
+              await push(ref(database, 'flashSaleRequests'), {
+                ...formData,
+                storeId: merchant.id,
+                originalPrice: parseFloat(formData.originalPrice),
+                salePrice: parseFloat(formData.salePrice),
+                duration: parseInt(formData.duration),
+                status: 'pending',
+                createdAt: new Date().toISOString()
+              });
+              
+              alert('تم إرسال طلب فلاش سيل بنجاح');
+              onClose();
+            } catch (error) {
+              alert('حدث خطأ أثناء إرسال الطلب');
+            }
+            setLoading(false);
+          };
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center sm:p-4 z-50">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">طلب فلاش سيل جديد</h2>
+                  <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">اختر المنتج</label>
+                    <select
+                      required
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.productId}
+                      onChange={(e) => setFormData({...formData, productId: e.target.value})}
+                    >
+                      <option value="">اختر منتج</option>
+                      {products.map(product => (
+                        <option key={product.id} value={product.id}>{product.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {selectedProduct && (
+                    <div className="bg-gray-50 p-4 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <img 
+                          src={selectedProduct.images?.[0]} 
+                          alt={selectedProduct.name}
+                          className="w-12 h-12 rounded-lg object-cover"
+                        />
+                        <div>
+                          <p className="font-bold text-gray-900">{selectedProduct.name}</p>
+                          <p className="text-primary font-black">{selectedProduct.price} ج.م</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">السعر الأصلي</label>
+                      <input
+                        type="number"
+                        required
+                        step="0.01"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.originalPrice}
+                        onChange={(e) => setFormData({...formData, originalPrice: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">سعر العرض</label>
+                      <input
+                        type="number"
+                        required
+                        step="0.01"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.salePrice}
+                        onChange={(e) => setFormData({...formData, salePrice: e.target.value})}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">مدة العرض (بالساعات)</label>
+                    <select
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.duration}
+                      onChange={(e) => setFormData({...formData, duration: e.target.value})}
+                    >
+                      <option value="12">12 ساعة</option>
+                      <option value="24">24 ساعة</option>
+                      <option value="48">48 ساعة</option>
+                      <option value="72">72 ساعة</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">رسالة للإدارة (اختياري)</label>
+                    <textarea
+                      rows="3"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.message}
+                      onChange={(e) => setFormData({...formData, message: e.target.value})}
+                      placeholder="أي ملاحظات أو تفاصيل إضافية..."
+                    />
+                  </div>
+
+                  {formData.originalPrice && formData.salePrice && (
+                    <div className="bg-purple-50 p-4 rounded-xl">
+                      <p className="text-purple-800 font-bold text-center">
+                        نسبة الخصم: {Math.round(((formData.originalPrice - formData.salePrice) / formData.originalPrice) * 100)}%
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex gap-4 pt-6">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {loading ? 'جاري الإرسال...' : 'إرسال الطلب'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Featured Requests Component (keeping existing functionality)
+        const MerchantFeaturedRequests = ({ merchant }) => {
+          const { data: featuredRequests, loading } = useFirebaseData('featuredRequests');
+          const { data: products } = useFirebaseData('products');
+          const [showRequestModal, setShowRequestModal] = useState(false);
+
+          const merchantProducts = useMemo(() => {
+            if (!products) return [];
+            return Object.entries(products)
+              .filter(([id, product]) => product.storeId === merchant.id)
+              .map(([id, product]) => ({ id, ...product }));
+          }, [products, merchant.id]);
+
+          const merchantRequests = useMemo(() => {
+            if (!featuredRequests) return [];
+            return Object.entries(featuredRequests)
+              .filter(([id, request]) => request.storeId === merchant.id)
+              .map(([id, request]) => ({ id, ...request }))
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          }, [featuredRequests, merchant.id]);
+
+          if (loading) {
+            return <div className="flex items-center justify-center h-64">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-gray-600">جاري تحميل الطلبات...</p>
+              </div>
+            </div>;
+          }
+
+          return (
+            <div className="animate-fade-in">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">طلبات المنتجات المميزة</h1>
+                  <p className="text-gray-600">طلب الظهور في القسم المميز</p>
+                </div>
+                <button
+                  onClick={() => setShowRequestModal(true)}
+                  className="w-full md:w-auto bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Star size={20} />
+                  طلب مميز جديد
+                </button>
+              </div>
+
+              <div className="space-y-4 md:space-y-6">
+                {merchantRequests.map(request => {
+                  const product = request.productId ? merchantProducts.find(p => p.id === request.productId) : null;
+                  
+                  return (
+                    <div key={request.id} className="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg">
+                      <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden">
+                            <img 
+                              src={
+                                request.type === 'product' 
+                                  ? (product?.images?.[0] || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100')
+                                  : (merchant?.image || 'https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=100')
+                              }
+                              alt={request.type === 'product' ? product?.name : merchant?.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div>
+                            <h3 className="text-lg md:text-xl font-black text-gray-900">
+                              {request.type === 'product' ? product?.name : merchant?.name}
+                            </h3>
+                            <p className="text-sm text-gray-500">
+                              نوع الطلب: {request.type === 'product' ? 'منتج مميز' : 'متجر مميز'}
+                            </p>
+                            <p className="text-sm text-gray-500">تاريخ الطلب: {new Date(request.createdAt).toLocaleDateString('ar-EG')}</p>
+                          </div>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {request.status === 'pending' ? 'في الانتظار' :
+                           request.status === 'approved' ? 'موافق عليه' : 'مرفوض'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <p className="text-sm text-gray-500 mb-1">السعر المطلوب</p>
+                          <p className="text-lg font-black text-secondary">{request.price} ج.م</p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <p className="text-sm text-gray-500 mb-1">المدة المطلوبة</p>
+                          <p className="text-lg font-black text-primary">{request.duration} يوم</p>
+                        </div>
+                      </div>
+
+                      {request.message && (
+                        <div className="bg-blue-50 p-4 rounded-xl mb-4">
+                          <p className="text-sm text-gray-600"><strong>رسالتك:</strong> {request.message}</p>
+                        </div>
+                      )}
+
+                      {request.status === 'approved' && (
+                        <div className="bg-green-50 p-4 rounded-xl">
+                          <p className="text-green-800 font-bold">
+                            تم الموافقة! السعر النهائي: {request.negotiatedPrice || request.price} ج.م
+                            {request.negotiatedDuration && ` - المدة: ${request.negotiatedDuration} يوم`}
+                          </p>
+                        </div>
+                      )}
+
+                      {request.status === 'rejected' && (
+                        <div className="bg-red-50 p-4 rounded-xl">
+                          <p className="text-red-800 font-bold">تم رفض الطلب</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {merchantRequests.length === 0 && (
+                  <div className="text-center py-12">
+                    <Star size={48} className="mx-auto text-gray-300 mb-4" />
+                    <p className="text-gray-500 font-medium">لم تقم بإرسال أي طلبات للمنتجات المميزة بعد</p>
+                  </div>
+                )}
+              </div>
+
+              {showRequestModal && (
+                <FeaturedRequestModal
+                  merchant={merchant}
+                  products={merchantProducts}
+                  onClose={() => setShowRequestModal(false)}
+                />
+              )}
+            </div>
+          );
+        };
+
+        // Featured Request Modal (keeping existing functionality)
+        const FeaturedRequestModal = ({ merchant, products, onClose }) => {
+          const [formData, setFormData] = useState({
+            type: 'product',
+            productId: '',
+            price: '',
+            duration: '7',
+            message: ''
+          });
+          const [loading, setLoading] = useState(false);
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+
+            try {
+              const requestData = {
+                ...formData,
+                storeId: merchant.id,
+                price: parseFloat(formData.price),
+                duration: parseInt(formData.duration),
+                status: 'pending',
+                createdAt: new Date().toISOString()
+              };
+
+              if (formData.type === 'store') {
+                delete requestData.productId;
+              }
+
+              await push(ref(database, 'featuredRequests'), requestData);
+              
+              alert('تم إرسال طلب المنتج المميز بنجاح');
+              onClose();
+            } catch (error) {
+              alert('حدث خطأ أثناء إرسال الطلب');
+            }
+            setLoading(false);
+          };
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center sm:p-4 z-50">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                  <h2 className="text-2xl font-black text-gray-900">طلب مميز جديد</h2>
+                  <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">نوع الطلب</label>
+                    <select
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.type}
+                      onChange={(e) => setFormData({...formData, type: e.target.value, productId: ''})}
+                    >
+                      <option value="product">منتج مميز</option>
+                      <option value="store">متجر مميز</option>
+                    </select>
+                  </div>
+
+                  {formData.type === 'product' && (
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">اختر المنتج</label>
+                      <select
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.productId}
+                        onChange={(e) => setFormData({...formData, productId: e.target.value})}
+                      >
+                        <option value="">اختر منتج</option>
+                        {products.map(product => (
+                          <option key={product.id} value={product.id}>{product.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">السعر المطلوب (ج.م)</label>
+                      <input
+                        type="number"
+                        required
+                        step="0.01"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.price}
+                        onChange={(e) => setFormData({...formData, price: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">المدة (بالأيام)</label>
+                      <select
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.duration}
+                        onChange={(e) => setFormData({...formData, duration: e.target.value})}
+                      >
+                        <option value="7">7 أيام</option>
+                        <option value="14">14 يوم</option>
+                        <option value="30">30 يوم</option>
+                        <option value="60">60 يوم</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">رسالة للإدارة (اختياري)</label>
+                    <textarea
+                      rows="3"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.message}
+                      onChange={(e) => setFormData({...formData, message: e.target.value})}
+                      placeholder="أي ملاحظات أو تفاصيل إضافية..."
+                    />
+                  </div>
+
+                  <div className="flex gap-4 pt-6">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50"
+                    >
+                      {loading ? 'جاري الإرسال...' : 'إرسال الطلب'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Chat Component (keeping existing functionality)
+        const MerchantChat = ({ merchant }) => {
+          const { data: chats, loading: adminChatsLoading } = useFirebaseData('chats');
+          const { data: customerChats, loading: customerChatsLoading } = useFirebaseData('customerChats');
+          const [activeTab, setActiveTab] = useState('admin');
+          const [messages, setMessages] = useState([]);
+          const [newMessage, setNewMessage] = useState('');
+          const [chatId, setChatId] = useState(null);
+          const [selectedCustomerChat, setSelectedCustomerChat] = useState(null);
+
+          // Admin Chat Logic
+          useEffect(() => {
+            if (chats && activeTab === 'admin') {
+              const existingChat = Object.entries(chats).find(([id, chat]) => 
+                chat.storeId === merchant.id
+              );
+              
+              if (existingChat) {
+                setChatId(existingChat[0]);
+                const chatMessages = existingChat[1].messages || {};
+                setMessages(Object.values(chatMessages).sort((a, b) => 
+                  new Date(a.timestamp) - new Date(b.timestamp)
+                ));
+              }
+            }
+          }, [chats, merchant.id, activeTab]);
+
+          // Customer Chat Logic
+          useEffect(() => {
+            if (selectedCustomerChat && activeTab === 'customers') {
+              const chatMessages = selectedCustomerChat.messages || {};
+              setMessages(Object.values(chatMessages).sort((a, b) => 
+                new Date(a.timestamp) - new Date(b.timestamp)
+              ));
+            }
+          }, [selectedCustomerChat, activeTab]);
+
+          const sendMessage = async () => {
+            if (!newMessage.trim()) return;
+
+            try {
+              if (activeTab === 'admin') {
+                let currentChatId = chatId;
+                
+                if (!currentChatId) {
+                  const newChatRef = await push(ref(database, 'chats'), {
+                    storeId: merchant.id,
+                    storeName: merchant.name,
+                    createdAt: new Date().toISOString(),
+                    messages: {}
+                  });
+                  currentChatId = newChatRef.key;
+                  setChatId(currentChatId);
+                }
+
+                await push(ref(database, `chats/${currentChatId}/messages`), {
+                  text: newMessage,
+                  sender: 'merchant',
+                  timestamp: new Date().toISOString()
+                });
+              } else if (selectedCustomerChat) {
+                await push(ref(database, `customerChats/${selectedCustomerChat.id}/messages`), {
+                  text: newMessage,
+                  sender: 'merchant',
+                  senderName: merchant.name,
+                  timestamp: new Date().toISOString()
+                });
+              }
+
+              setNewMessage('');
+            } catch (error) {
+              alert('حدث خطأ أثناء إرسال الرسالة');
+            }
+          };
+
+          const merchantCustomerChats = useMemo(() => {
+            if (!customerChats) return [];
+            return Object.entries(customerChats)
+              .filter(([id, chat]) => chat.storeId === merchant.id)
+              .map(([id, chat]) => ({ id, ...chat }))
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          }, [customerChats, merchant.id]);
+
+          if (adminChatsLoading || customerChatsLoading) {
+            return <div className="flex items-center justify-center h-64">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-gray-600">جاري تحميل المحادثات...</p>
+              </div>
+            </div>;
+          }
+
+          return (
+            <div className="animate-fade-in">
+              <div className="mb-6">
+                <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">المحادثات</h1>
+                <p className="text-gray-600">تواصل مع الإدارة والعملاء</p>
+              </div>
+
+              {/* Chat Tabs */}
+              <div className="flex gap-2 mb-6">
+                <button
+                  onClick={() => setActiveTab('admin')}
+                  className={`px-6 py-3 rounded-xl font-bold transition-colors ${
+                    activeTab === 'admin' 
+                      ? 'bg-primary text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  محادثة الإدارة
+                </button>
+                <button
+                  onClick={() => setActiveTab('customers')}
+                  className={`px-6 py-3 rounded-xl font-bold transition-colors ${
+                    activeTab === 'customers' 
+                      ? 'bg-primary text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  محادثات العملاء ({merchantCustomerChats.length})
+                </button>
+              </div>
+
+              {activeTab === 'admin' ? (
+                // Admin Chat
+                <div className="bg-white rounded-xl md:rounded-2xl shadow-lg h-[600px] flex flex-col">
+                  <div className="p-4 border-b border-gray-200 bg-gray-50 rounded-t-xl md:rounded-t-2xl">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+                        <User size={20} className="text-white" />
+                
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900">إدارة مول مطروح</h3>
+                        <p className="text-xs text-green-600">متاح الآن</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {messages.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center h-full text-gray-400">
+                        <MessageCircle size={48} className="mb-4 opacity-50" />
+                        <p className="font-medium">لا توجد رسائل بعد</p>
+                        <p className="text-sm">ابدأ محادثة مع الإدارة</p>
+                      </div>
+                    ) : (
+                      messages.map((message, index) => (
+                        <div
+                          key={index}
+                          className={`flex ${message.sender === 'merchant' ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                              message.sender === 'merchant'
+                                ? 'bg-primary text-white'
+                                : 'bg-gray-100 text-gray-900'
+                            }`}
+                          >
+                            <p className="text-sm">{message.text}</p>
+                            <p className={`text-xs mt-1 ${
+                              message.sender === 'merchant' ? 'text-primary-200' : 'text-gray-500'
+                            }`}>
+                              {new Date(message.timestamp).toLocaleTimeString('ar-EG')}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="p-4 border-t border-gray-200">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                        placeholder="اكتب رسالتك..."
+                        className="flex-1 px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      />
+                      <button
+                        onClick={sendMessage}
+                        className="bg-primary hover:bg-primaryDark text-white px-4 py-2 rounded-xl transition-colors flex items-center gap-2"
+                      >
+                        <Send size={16} />
+                        إرسال
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                // Customer Chats
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+                  {/* Customer Chat List */}
+                  <div className="bg-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden">
+                    <div className="p-4 border-b border-gray-200">
+                      <h3 className="font-bold text-gray-900">محادثات العملاء</h3>
+                    </div>
+                    <div className="overflow-y-auto h-full">
+                      {merchantCustomerChats.map(chat => {
+                        const lastMessage = chat.messages ? Object.values(chat.messages).slice(-1)[0] : null;
+                        
+                        return (
+                          <button
+                            key={chat.id}
+                            onClick={() => setSelectedCustomerChat(chat)}
+                            className={`w-full p-4 text-right hover:bg-gray-50 border-b border-gray-100 transition-colors ${
+                              selectedCustomerChat?.id === chat.id ? 'bg-primary/5 border-primary/20' : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                <User size={20} className="text-gray-600" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-bold text-gray-900 truncate">{chat.customerName}</p>
+                                {lastMessage && (
+                                  <p className="text-sm text-gray-500 truncate">
+                                    {lastMessage.text}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                      {merchantCustomerChats.length === 0 && (
+                        <div className="flex flex-col items-center justify-center h-full text-gray-400 p-6">
+                          <MessageCircle size={40} className="mb-3 opacity-50" />
+                          <p className="text-sm text-center">لا توجد محادثات مع العملاء بعد</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Customer Chat Messages */}
+                  <div className="lg:col-span-2 bg-white rounded-xl md:rounded-2xl shadow-lg flex flex-col">
+                    {selectedCustomerChat ? (
+                      <>
+                        <div className="p-4 border-b border-gray-200">
+                          <h3 className="font-bold text-gray-900">
+                            محادثة مع {selectedCustomerChat.customerName}
+                          </h3>
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                          {messages.map((message, index) => (
+                            <div
+                              key={index}
+                              className={`flex ${message.sender === 'merchant' ? 'justify-end' : 'justify-start'}`}
+                            >
+                              <div
+                                className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                                  message.sender === 'merchant'
+                                    ? 'bg-primary text-white'
+                                    : 'bg-gray-100 text-gray-900'
+                                }`}
+                              >
+                                <p className="text-sm">{message.text}</p>
+                                <p className={`text-xs mt-1 ${
+                                  message.sender === 'merchant' ? 'text-primary-200' : 'text-gray-500'
+                                }`}>
+                                  {new Date(message.timestamp).toLocaleTimeString('ar-EG')}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="p-4 border-t border-gray-200">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={newMessage}
+                              onChange={(e) => setNewMessage(e.target.value)}
+                              onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                              placeholder="اكتب رسالتك..."
+                              className="flex-1 px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                            />
+                            <button
+                              onClick={sendMessage}
+                              className="bg-primary hover:bg-primaryDark text-white px-4 py-2 rounded-xl transition-colors"
+                            >
+                              إرسال
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex-1 flex items-center justify-center">
+                        <div className="text-center text-gray-500">
+                          <MessageCircle size={48} className="mx-auto mb-4 opacity-50" />
+                          <p>اختر محادثة عميل للبدء</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        // Settings Component (keeping existing functionality)
+        const MerchantSettings = ({ merchant }) => {
+          const [formData, setFormData] = useState({
+            name: merchant?.name || '',
+            description: merchant?.description || '',
+            image: merchant?.image || '',
+            logo: merchant?.logo || '',
+            coverImage: merchant?.coverImage || '',
+            location: merchant?.location || '',
+            hours: merchant?.hours || '',
+            whatsapp: merchant?.whatsapp || '',
+            username: merchant?.username || '',
+            password: ''
+          });
+          const [loading, setLoading] = useState(false);
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            setLoading(true);
+
+            try {
+              const updateData = { ...formData };
+              if (!updateData.password) {
+                delete updateData.password;
+              }
+              delete updateData.username; // Don't allow username changes
+
+              await update(ref(database, `stores/${merchant.id}`), updateData);
+              
+              // Update local storage
+              const updatedMerchant = { ...merchant, ...updateData };
+              localStorage.setItem('merchant', JSON.stringify(updatedMerchant));
+              
+              alert('تم تحديث البيانات بنجاح');
+            } catch (error) {
+              alert('حدث خطأ أثناء تحديث البيانات');
+            }
+            setLoading(false);
+          };
+
+          return (
+            <div className="animate-fade-in">
+              <div className="mb-6">
+                <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">إعدادات المتجر</h1>
+                <p className="text-gray-600">تحديث معلومات متجرك</p>
+              </div>
+
+              <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-4 md:p-6">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">اسم المتجر</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.name}
+                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">الموقع</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.location}
+                        onChange={(e) => setFormData({...formData, location: e.target.value})}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">وصف المتجر</label>
+                    <textarea
+                      required
+                      rows="3"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">مواعيد العمل</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.hours}
+                        onChange={(e) => setFormData({...formData, hours: e.target.value})}
+                        placeholder="10:00 ص - 11:00 م"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">رقم الواتساب</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        value={formData.whatsapp}
+                        onChange={(e) => setFormData({...formData, whatsapp: e.target.value})}
+                        placeholder="201000000000"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Images Section */}
+                  <div className="border border-gray-100 rounded-2xl p-5 bg-gray-50/50 space-y-5">
+                    <h3 className="font-black text-gray-800 flex items-center gap-2">
+                      <Image size={18} className="text-primary" />
+                      صور المتجر
+                    </h3>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        شعار المتجر (اللوجو)
+                        <span className="text-gray-400 font-normal mr-2">— يظهر في الشعار ورمز المتجر</span>
+                      </label>
+                      <input
+                        type="url"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-white"
+                        value={formData.logo}
+                        onChange={(e) => setFormData({...formData, logo: e.target.value})}
+                        placeholder="https://example.com/logo.png"
+                      />
+                      {formData.logo && (
+                        <div className="mt-2 flex items-center gap-3">
+                          <img src={formData.logo} alt="logo preview" className="w-16 h-16 rounded-xl object-cover border border-gray-200" onError={e => e.target.style.display='none'} />
+                          <span className="text-xs text-gray-400">معاينة اللوجو</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        صورة الغلاف (Cover)
+                        <span className="text-gray-400 font-normal mr-2">— تظهر كخلفية المتجر في المول</span>
+                      </label>
+                      <input
+                        type="url"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-white"
+                        value={formData.coverImage}
+                        onChange={(e) => setFormData({...formData, coverImage: e.target.value})}
+                        placeholder="https://example.com/cover.jpg"
+                      />
+                      {formData.coverImage && (
+                        <div className="mt-2">
+                          <img src={formData.coverImage} alt="cover preview" className="w-full h-28 rounded-xl object-cover border border-gray-200" onError={e => e.target.style.display='none'} />
+                          <span className="text-xs text-gray-400">معاينة صورة الغلاف</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        صورة المتجر الرئيسية
+                        <span className="text-gray-400 font-normal mr-2">— صورة احتياطية</span>
+                      </label>
+                      <input
+                        type="url"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-white"
+                        value={formData.image}
+                        onChange={(e) => setFormData({...formData, image: e.target.value})}
+                        placeholder="https://images.pexels.com/..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t border-gray-200 pt-6">
+                    <h3 className="text-lg font-bold text-gray-900 mb-4">تغيير كلمة المرور</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-2">اسم المستخدم</label>
+                        <input
+                          type="text"
+                          disabled
+                          className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-500"
+                          value={formData.username}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-2">كلمة المرور الجديدة</label>
+                        <input
+                          type="password"
+                          className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                          value={formData.password}
+                          onChange={(e) => setFormData({...formData, password: e.target.value})}
+                          placeholder="اتركها فارغة إذا لم ترد تغييرها"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-4 pt-6">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-primary hover:bg-primaryDark text-white py-3 rounded-xl font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      {loading ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          جاري الحفظ...
+                        </>
+                      ) : (
+                        <>
+                          <Save size={20} />
+                          حفظ التغييرات
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        // Main Merchant App Component with Stock Monitoring
+        const MerchantApp = () => {
+          const { merchant, loading, login, logout } = useMerchantAuth();
+          const [activeTab, setActiveTab] = useState('dashboard');
+          const [sidebarOpen, setSidebarOpen] = useState(false);
+          const { data: products } = useFirebaseData('products');
+
+          // Calculate low stock products
+          const lowStockProducts = useMemo(() => {
+            if (!products || !merchant) return [];
+            
+            return Object.entries(products)
+              .filter(([id, product]) => product.storeId === merchant.id)
+              .map(([id, product]) => ({ id, ...product }))
+              .filter(product => 
+                product.stock !== undefined && 
+                product.stock !== null && 
+                product.stock <= 5 && 
+                product.stock >= 0
+              );
+          }, [products, merchant]);
+
+          const handleLogout = () => {
+            if (window.confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+              logout();
+            }
+          };
+
+          if (loading) {
+            return (
+              <div className="min-h-screen flex items-center justify-center">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="text-gray-600 font-bold">جاري التحميل...</p>
+                </div>
+              </div>
+            );
+          }
+
+          if (!merchant) {
+            return <MerchantLoginForm onLogin={login} />;
+          }
+
+          const renderContent = () => {
+            switch (activeTab) {
+              case 'dashboard':
+                return <MerchantDashboard merchant={merchant} lowStockProducts={lowStockProducts} />;
+              case 'products':
+                return <ProductManagement merchant={merchant} />;
+              case 'flash-sales':
+                return <MerchantFlashSaleRequests merchant={merchant} />;
+              case 'featured':
+                return <MerchantFeaturedRequests merchant={merchant} />;
+              case 'share':
+                return <StoreSharingDashboard merchant={merchant} />;
+              case 'chat':
+                return <MerchantChat merchant={merchant} />;
+              case 'support':
+                return <TechnicalSupport merchant={merchant} />;
+              case 'settings':
+                return <MerchantSettings merchant={merchant} />;
+              default:
+                return <MerchantDashboard merchant={merchant} lowStockProducts={lowStockProducts} />;
+            }
+          };
+
+          return (
+            <div className="flex min-h-screen bg-gray-50">
+              {/* Mobile Header */}
+              <MobileHeader 
+                onMenuClick={() => setSidebarOpen(true)}
+                activeTab={activeTab}
+                merchant={merchant}
+              />
+
+              {/* Mobile Sidebar */}
+              <MobileSidebar
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                onLogout={handleLogout}
+                merchant={merchant}
+                lowStockCount={lowStockProducts.length}
+                isOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+              />
+
+              {/* Desktop Sidebar */}
+              <DesktopSidebar 
+                activeTab={activeTab} 
+                onTabChange={setActiveTab}
+                onLogout={handleLogout}
+                merchant={merchant}
+                lowStockCount={lowStockProducts.length}
+              />
+
+              {/* Main Content */}
+              <div className="flex-1 mobile-content pt-16 md:pt-0 md:p-8">
+                {renderContent()}
+              </div>
+            </div>
+          );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MerchantApp />);
+    </script>
+</body>
+</html>
